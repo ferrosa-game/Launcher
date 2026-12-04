@@ -178,7 +178,7 @@ impl Render for Login {
                             .text_color(theme::ash())
                             .cursor_pointer()
                             .hover(|style| style.text_color(theme::amber()))
-                            .child(ui::spaced("USE A DIFFERENT ADDRESS"))
+                            .child("USE A DIFFERENT ADDRESS")
                             .on_click(cx.listener(|this, _, window, cx| this.restart(window, cx))),
                     ),
                 )

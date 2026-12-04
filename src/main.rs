@@ -11,7 +11,7 @@ mod screens;
 mod theme;
 mod ui;
 
-use app::{GoHosting, GoMods, GoNews, GoOptions, GoPlay, Launcher};
+use app::{GoHosting, GoOptions, GoPlay, Launcher};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Bounds, KeyBinding, TitlebarOptions, WindowBounds, WindowOptions, px, size,
@@ -40,8 +40,6 @@ fn main() {
             cx.bind_keys([
                 KeyBinding::new("f1", GoPlay, None),
                 KeyBinding::new("f2", GoHosting, None),
-                KeyBinding::new("f3", GoMods, None),
-                KeyBinding::new("f4", GoNews, None),
                 KeyBinding::new("f5", GoOptions, None),
             ]);
 

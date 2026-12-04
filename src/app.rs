@@ -3,19 +3,19 @@ use crate::screens::hosting::Hosting;
 use crate::screens::login::{Login, LoginEvent};
 use crate::screens::play::Play;
 use crate::{assets, rt, theme, ui};
+use gpui_kit::base::InteractiveElementExt;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Context, Entity, FocusHandle, Focusable, MouseButton, SharedString, Window, div, img, px,
+    Context, Entity, FocusHandle, Focusable, MouseButton, SharedString, Window, WindowControlArea,
+    div, img, px,
 };
 
-gpui_kit::actions!(launcher, [GoPlay, GoHosting, GoMods, GoNews, GoOptions]);
+gpui_kit::actions!(launcher, [GoPlay, GoHosting, GoOptions]);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     Play,
     Hosting,
-    Mods,
-    News,
     Options,
 }
 
@@ -24,8 +24,6 @@ impl Screen {
         match self {
             Screen::Play => "PLAY",
             Screen::Hosting => "HOSTING",
-            Screen::Mods => "MODS",
-            Screen::News => "DISPATCH",
             Screen::Options => "OPTIONS",
         }
     }
@@ -34,27 +32,21 @@ impl Screen {
         match self {
             Screen::Play => "F1",
             Screen::Hosting => "F2",
-            Screen::Mods => "F3",
-            Screen::News => "F4",
             Screen::Options => "F5",
         }
     }
 
     fn note(self) -> &'static str {
         match self {
-            Screen::Mods => "WASM plugin management lands with the content store.",
-            Screen::News => "Release notes will be pulled from the master server.",
             Screen::Options => "Install path, channel and launch arguments.",
             _ => "",
         }
     }
 }
 
-const NAV: [Screen; 5] = [
+const NAV: [Screen; 3] = [
     Screen::Play,
     Screen::Hosting,
-    Screen::Mods,
-    Screen::News,
     Screen::Options,
 ];
 
@@ -62,6 +54,7 @@ pub struct Launcher {
     auth: AuthState,
     screen: Screen,
     booting: bool,
+    dragging: bool,
     focus: FocusHandle,
     login: Entity<Login>,
     play: Option<Entity<Play>>,
@@ -103,6 +96,7 @@ impl Launcher {
             auth: AuthState::default(),
             screen: Screen::Play,
             booting: true,
+            dragging: false,
             focus: cx.focus_handle(),
             login,
             play: None,
@@ -149,7 +143,7 @@ impl Launcher {
         .detach();
     }
 
-    fn title_bar(&self) -> impl IntoElement {
+    fn title_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control = |id: &'static str,
                        glyph: &'static str,
                        danger: bool,
@@ -189,8 +183,32 @@ impl Launcher {
             .pl_3()
             .pr_1()
             .py_2()
-            .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
-            .child(img(assets::LOGO).h(px(32.0)))
+            .child(
+                div()
+                    .id("drag-region")
+                    .flex()
+                    .flex_1()
+                    .items_center()
+                    .h(px(32.0))
+                    .window_control_area(WindowControlArea::Drag)
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _, _, _| this.dragging = true),
+                    )
+                    .on_mouse_up(
+                        MouseButton::Left,
+                        cx.listener(|this, _, _, _| this.dragging = false),
+                    )
+                    .on_mouse_down_out(cx.listener(|this, _, _, _| this.dragging = false))
+                    .on_mouse_move(cx.listener(|this, _, window, _| {
+                        if this.dragging {
+                            this.dragging = false;
+                            window.start_window_move();
+                        }
+                    }))
+                    .on_double_click(|_, window, _| window.zoom_window())
+                    .child(img(assets::LOGO).h(px(32.0))),
+            )
             .child(
                 div()
                     .flex()
@@ -230,7 +248,6 @@ impl Launcher {
             .border_r_1()
             .border_color(theme::line())
             .bg(theme::panel())
-            .child(div().px_3().py_2().child(ui::label("MAIN MENU")))
             .child(
                 div()
                     .flex()
@@ -294,7 +311,7 @@ impl Launcher {
                                     .text_color(theme::amber())
                                     .cursor_pointer()
                                     .hover(|style| style.text_color(theme::amber_lit()))
-                                    .child(ui::spaced("SIGN OUT"))
+                                    .child("SIGN OUT")
                                     .on_click(cx.listener(|this, _, _, cx| this.sign_out(cx))),
                             )
                             .children(stale.then(|| {
@@ -328,9 +345,8 @@ impl Launcher {
                     .child(
                         div()
                             .text_color(theme::amber())
-                            .child(ui::spaced(concat!("FERROSA ", env!("CARGO_PKG_VERSION")))),
+                            .child(concat!("FERROSA ", env!("CARGO_PKG_VERSION"))),
                     )
-                    .child(ui::spaced("BUILD DEV")),
             )
             .child(
                 div()
@@ -338,7 +354,7 @@ impl Launcher {
                     .items_center()
                     .gap_2()
                     .child(div().w(px(8.0)).h(px(8.0)).bg(theme::teal()))
-                    .child(ui::spaced("CENTRAL AUTH")),
+                    .child("CENTRAL AUTH"),
             )
     }
 
@@ -380,12 +396,6 @@ impl Render for Launcher {
             .on_action(cx.listener(|this, _: &GoHosting, window, cx| {
                 this.navigate(Screen::Hosting, window, cx)
             }))
-            .on_action(cx.listener(|this, _: &GoMods, window, cx| {
-                this.navigate(Screen::Mods, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &GoNews, window, cx| {
-                this.navigate(Screen::News, window, cx)
-            }))
             .on_action(cx.listener(|this, _: &GoOptions, window, cx| {
                 this.navigate(Screen::Options, window, cx)
             }))
@@ -396,7 +406,7 @@ impl Render for Launcher {
             .text_color(theme::bone())
             .font_family(assets::DOS)
             .text_size(px(16.0))
-            .child(self.title_bar());
+            .child(self.title_bar(cx));
 
         if self.booting {
             return shell.child(
@@ -407,7 +417,7 @@ impl Render for Launcher {
                     .justify_center()
                     .text_sm()
                     .text_color(theme::ash())
-                    .child(ui::spaced("VERIFYING SESSION")),
+                    .child("VERIFYING SESSION"),
             );
         }
 

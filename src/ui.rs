@@ -29,7 +29,7 @@ pub fn panel(title: &str, hint: Option<String>, body: impl IntoElement) -> Div {
             div()
                 .text_xs()
                 .text_color(theme::ash())
-                .child(spaced(&hint))
+                .child(hint)
         }));
 
     div()
@@ -103,7 +103,7 @@ pub fn field(label: &str, value: impl Into<SharedString>, tone: Hsla) -> Div {
         .items_baseline()
         .gap_2()
         .text_sm()
-        .child(div().flex_none().text_color(theme::ash()).child(spaced(label)))
+        .child(div().flex_none().text_color(theme::ash()).child(label.to_string()))
         .child(
             div()
                 .flex_1()

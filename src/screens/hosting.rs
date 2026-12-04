@@ -244,7 +244,7 @@ impl Hosting {
                                     .text_color(if busy { theme::line() } else { theme::ash() })
                                     .cursor_pointer()
                                     .hover(|style| style.text_color(theme::crimson()))
-                                    .child(ui::spaced("REVOKE"))
+                                    .child("REVOKE")
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.revoke(id.clone(), cx);
                                     }))
